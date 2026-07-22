@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- スマホ表示のためのビューポート設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>電卓</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      /* スマホでのダブルタップ拡大防止・タップハイライト調整 */
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: #1e1e1e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .calc {
+      width: 100%;
+      max-width: 400px; /* PCなど広い画面でも大きくなりすぎないように制限 */
+      padding: 20px;
+      background: #333;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    #v {
+      width: 100%;
+      height: 64px;
+      margin-bottom: 16px;
+      font-size: 32px;
+      font-weight: bold;
+      text-align: right;
+      padding: 10px 14px;
+      background: #e8f0f8;
+      border: none;
+      border-radius: 8px;
+      color: #111;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 60px; /* 指でタップしやすい高さ */
+      font-size: 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #e0e0e0;
+      color: #333;
+      transition: background-color 0.1s ease;
+    }
+
+    button:active {
+      background: #bbb;
+      transform: scale(0.98);
+    }
+
+    .fn { background: #f0a020; color: #fff; font-size: 16px; }
+    .op { background: #4a90e2; color: #fff; font-size: 22px; }
+    .eq { background: #2e7d32; color: #fff; grid-column: span 2; font-size: 22px; }
+    .clear { background: #d32f2f; color: #fff; }
+  </style>
+</head>
+<body>
+
+<div class="calc">
+  <input id="v" readonly inputmode="none">
+  <div class="grid">
+    <button class="fn" onclick="f=1;clr()">仲値</button>
+    <button class="fn" onclick="f=0;clr()">端数</button>
+    <button class="fn" onclick="calcRosenka()">路線価</button>
+    <button class="clear" onclick="clr()">C</button>
+    
+    <button onclick="a('7')">7</button>
+    <button onclick="a('8')">8</button>
+    <button onclick="a('9')">9</button>
+    <button class="op" onclick="a('/')">÷</button>
+    
+    <button onclick="a('4')">4</button>
+    <button onclick="a('5')">5</button>
+    <button onclick="a('6')">6</button>
+    <button class="op" onclick="a('*')">×</button>
+    
+    <button onclick="a('1')">1</button>
+    <button onclick="a('2')">2</button>
+    <button onclick="a('3')">3</button>
+    <button class="op" onclick="a('-')">-</button>
+    
+    <button onclick="a('0')">0</button>
+    <button onclick="a('.')">.</button>
+    <button class="op" onclick="a('+')">+</button>
+    <button class="eq" onclick="calcEqual()">=</button>
+  </div>
+</div>
+
+<script>
+let f = 0;
+let rawExpr = ""; // 内部で計算するためのカンマなし式
+
+// カンマ区切り形式に変換する関数
+const fmt = (numStr) => {
+  if (!numStr) return "";
+  // 演算子で分割して各数値要素にカンマを付与
+  return numStr.replace(/\d+(\.\d+)?/g, (m) => {
+    const parts = m.split('.');
+    parts[0] = Number(parts[0]).toLocaleString('en-US');
+    return parts.join('.');
+  });
+};
+
+// 入力追加
+const a = (n) => {
+  rawExpr += n;
+  v.value = fmt(rawExpr);
+};
+
+// クリア
+const clr = () => {
+  rawExpr = "";
+  v.value = "";
+};
+
+// イコール計算
+const calcEqual = () => {
+  if (!rawExpr) return;
+  try {
+    const res = eval(rawExpr);
+    rawExpr = String(res);
+    v.value = fmt(rawExpr);
+  } catch {
+    v.value = "Error";
+    rawExpr = "";
+  }
+};
+
+// 路線価計算
+const calcRosenka = () => {
+  if (!rawExpr) return;
+  try {
+    const baseNum = eval(rawExpr) * (f ? 0.8 : 1);
+    const k = baseNum >= 1000000 ? 10000 : 1000;
+    const rounded = Math.round(baseNum / k) * k;
+    rawExpr = String(rounded);
+    v.value = fmt(rawExpr);
+    f = 0;
+  } catch {
+    v.value = "Error";
+    rawExpr = "";
+  }
+};
+</script>
+
+</body>
+</html>
